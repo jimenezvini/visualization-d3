@@ -1,47 +1,147 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
 body {
-        font-family: sans-serif;
-        background: #f4f4f9;
-        color: #333;
-        padding: 20px;
-      }
-      .chart-container {
-        background: #fff;
-        padding: 20px;
-        margin-bottom: 30px;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-      }
-      h2 {
-        margin-top: 0;
-      }
-      /* Estilos gerais para os gráficos */
-      .axis text {
-        font-size: 12px;
-        color: #666;
-      }
-      .domain {
-        display: none;
-      } /* Esconde a linha principal do eixo */
-      .grid line {
-        stroke: #e0e0e0;
-        stroke-dasharray: 2, 2;
-      }
-      /* Tooltip simples */
-      #tooltip {
-        position: absolute;
-        opacity: 0;
-        background: rgba(0, 0, 0, 0.8);
-        color: #fff;
-        padding: 8px;
-        border-radius: 4px;
-        pointer-events: none;
-      }
-      /* Estilo do Mapa */
-      .country {
-        stroke: #fff;
-        stroke-width: 0.5px;
-      }
-      .country:hover {
-        stroke: #333;
-        stroke-width: 1px;
-      }
+  font-family: "Inter", system-ui, sans-serif;
+  background: #eef2f8;
+  color: #2a2a2a;
+  padding: 40px;
+  line-height: 1.6;
+}
+
+h1 {
+  text-align: center;
+  font-size: 34px;
+  margin-bottom: 35px;
+  font-weight: 700;
+  color: #1f1f1f;
+  letter-spacing: -0.5px;
+}
+
+h2 {
+  margin-bottom: 14px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #333;
+  border-bottom: 2px solid #dae1ec;
+  padding-bottom: 6px;
+}
+
+.chart-container {
+  background: #ffffff;
+  padding: 28px;
+  margin: 0 auto 40px auto;  
+  border-radius: 14px;
+  width: 900px;            
+  min-height: 480px;       
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  transition: transform 0.18s ease;
+}
+
+.layout-flex {
+  display: flex;
+  justify-content: center;  
+  gap: 60px;
+  align-items: flex-start;
+  margin-bottom: 45px;
+  width: 100%;
+}
+
+.chart-container:hover {
+  transform: translateY(-3px);
+}
+
+div[style*="display:flex"] {
+  gap: 60px !important;
+  margin-bottom: 45px;
+  align-items: flex-start;
+}
+
+#countrySelect {
+  width: 240px;
+  height: 260px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #cfd4e2;
+  background: #ffffff;
+  font-size: 14px;
+  outline: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+
+label strong {
+  font-size: 15px;
+  color: #555;
+}
+
+#countrySelect::-webkit-scrollbar {
+  width: 7px;
+}
+#countrySelect::-webkit-scrollbar-thumb {
+  background: #bfc5d1;
+  border-radius: 6px;
+}
+#countrySelect::-webkit-scrollbar-thumb:hover {
+  background: #a6acb8;
+}
+
+#tooltip {
+  position: absolute;
+  opacity: 0;
+  background: rgba(20, 20, 20, 0.94);
+  color: #fff;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.28);
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.axis text {
+  font-size: 12px;
+  fill: #555;
+}
+
+.domain {
+  stroke: #ccc;
+}
+
+.grid line {
+  stroke: #e3e6ef;
+  stroke-dasharray: 3, 3;
+}
+
+svg {
+  pointer-events: all;
+}
+.country {
+    cursor: pointer;
+  pointer-events: all;
+  stroke: #f2f2f2;
+  stroke-width: 0.7px;
+  transition: fill 0.15s ease, stroke-width 0.15s ease;
+}
+
+.country:hover {
+  stroke: #111;
+  stroke-width: 1.3px;
+  cursor: pointer;
+}
+
+.legend-item text {
+  font-weight: 600;
+  fill: #333;
+}
+
+.legend-item rect {
+  stroke: #555;
+  stroke-width: 0.6;
+}

@@ -1,5 +1,6 @@
-<!DOCTYPE html>
-<html lang="pt-br">
+  <!DOCTYPE html>
+  <html lang="pt-br">
+
   <head>
     <meta charset="UTF-8" />
     <title>Dashboard COVID-19 D3.js</title>
@@ -7,286 +8,42 @@
     <script src="https://unpkg.com/topojson@3"></script>
     <link rel="stylesheet" href="index.css">
   </head>
+
   <body>
+    <div id="tooltip" 
+      style="
+        position: absolute;
+        padding: 8px 12px;
+        background: white;
+        color: #333;
+        border: 1px solid #aaa;
+        border-radius: 6px;
+        pointer-events: none;
+        font-size: 13px;
+        opacity: 0;
+      ">
+    </div>
     <h1>Painel Global COVID-19</h1>
     <div id="tooltip"></div>
-
-    <div class="chart-container" id="vis1_linhas">
-      <h2>1. Tendência Temporal (Top 5 Países)</h2>
+    <div class="layout-flex">
+      <div>
+        <label><strong>Selecione os países:</strong></label><br>
+        <select id="countrySelect" multiple style="height:200px; width:220px"></select>
+      </div>
+      <div class="chart-container" id="vis1_linhas">
+        <h2>1. Ranking de Casos por milhão de habitantes ao longo do tempo.</h2>
+      </div>
     </div>
 
     <div class="chart-container" id="vis2_barras">
-      <h2>2. Ranking Total de Casos (Top 10)</h2>
+      <h2>2. Ranking do somatório de Casos por milhão de habitantes (Top 10)</h2>
     </div>
 
     <div class="chart-container" id="vis3_mapa">
       <h2>3. Distribuição Geográfica Global</h2>
     </div>
 
-    <script>
-      const margin = { top: 20, right: 30, bottom: 50, left: 60 };
-      const width = 800 - margin.left - margin.right;
-      const height = 400 - margin.top - margin.bottom;
-
-      // PARSEADORES
-      // O CSV vem com data tipo "2020-01-09" (Ano-Mês-Dia)
-      const parseTime = d3.timeParse("%Y-%m-%d");
-      const formatNumber = d3.format(","); // Pra deixar bonito (1,000)
-
-      // =================================================================
-      // O CARREGAMENTO DOS DADOS (A PARTE MAIS IMPORTANTE)
-      // =================================================================
-      // ESTÁ SENDO USADO O ARQUIVO data.csv MAS TEM QUE VIRAR ISSO AQUI PRO DUCKDB DEPOIS
-      Promise.all([
-        d3.csv("data.csv"),
-        d3.json(
-          "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
-        ),
-      ])
-        .then(function ([rawData, worldData]) {
-          rawData.forEach((d) => {
-            d.date = parseTime(d.date);
-            d.cases = +d.cases;
-          });
-
-          const totalPorPaisMap = d3.rollup(
-            rawData,
-            (v) => d3.sum(v, (d) => d.cases),
-            (d) => d.country
-          );
-
-          let totalPorPaisArray = Array.from(
-            totalPorPaisMap,
-            ([country, total]) => ({ country, total })
-          );
-
-          totalPorPaisArray.sort((a, b) => b.total - a.total);
-
-          console.log("Dados limpos:", rawData[0]);
-          console.log(
-            "Totais por país (Top 3):",
-            totalPorPaisArray.slice(0, 3)
-          );
-
-          desenharGraficoLinhas(rawData, totalPorPaisArray);
-          desenharGraficoBarras(totalPorPaisArray);
-          desenharMapa(worldData, totalPorPaisMap);
-        })
-        .catch((err) => console.error("Deu ruim no carregamento:", err));
-
-      // =================================================================
-      // VISUALIZAÇÃO 1: GRÁFICO DE LINHAS (MULTILINE CHART)
-      // =================================================================
-      function desenharGraficoLinhas(data, rankingData) {
-        const dataLimite = new Date("2023-12-31");
-
-        const dataCortada = data.filter((d) => d.date <= dataLimite);
-
-        const svg = d3
-          .select("#vis1_linhas")
-          .append("svg")
-          .attr("width", width + margin.left + margin.right)
-          .attr("height", height + margin.top + margin.bottom)
-          .append("g")
-          .attr("transform", `translate(${margin.left},${margin.top})`);
-
-        const topCountries = rankingData.slice(0, 5).map((d) => d.country);
-
-        const filteredData = dataCortada.filter((d) =>
-          topCountries.includes(d.country)
-        );
-
-        const groupedData = d3.group(filteredData, (d) => d.country);
-
-        const x = d3
-          .scaleTime()
-          .domain(d3.extent(filteredData, (d) => d.date))
-          .range([0, width]);
-
-        const y = d3
-          .scaleLinear()
-          .domain([0, d3.max(filteredData, (d) => d.cases)])
-          .range([height, 0]);
-
-        const color = d3.scaleOrdinal(d3.schemeCategory10).domain(topCountries);
-
-        svg
-          .append("g")
-          .attr("transform", `translate(0,${height})`)
-          .call(d3.axisBottom(x).ticks(5));
-        svg.append("g").call(d3.axisLeft(y).tickFormat(d3.format("~s")));
-
-        const lineGenerator = d3
-          .line()
-          .x((d) => x(d.date))
-          .y((d) => y(d.cases));
-
-        svg
-          .selectAll(".line")
-          .data(groupedData)
-          .join("path")
-          .attr("class", "line")
-          .attr("fill", "none")
-          .attr("stroke", (d) => color(d[0]))
-          .attr("stroke-width", 2)
-          .attr("d", (d) => lineGenerator(d[1]));
-
-        svg
-          .selectAll(".line-label")
-          .data(groupedData)
-          .join("text")
-          .datum((d) => ({ name: d[0], value: d[1][d[1].length - 1] }))
-          .attr(
-            "transform",
-            (d) => `translate(${x(d.value.date)},${y(d.value.cases)})`
-          )
-          .attr("x", 5)
-          .attr("dy", ".35em")
-          .style("fill", (d) => color(d.name))
-          .style("font-size", "10px")
-          .text((d) => d.name);
-
-        const legend = svg
-          .append("g")
-          .attr("class", "legend")
-          .attr("transform", `translate(${20}, ${0})`);
-
-        legend
-          .selectAll("mydots")
-          .data(topCountries)
-          .enter()
-          .append("rect")
-          .attr("x", 0)
-          .attr("y", (d, i) => i * 20)
-          .attr("width", 10)
-          .attr("height", 10)
-          .style("fill", (d) => color(d));
-
-        legend
-          .selectAll("mylabels")
-          .data(topCountries)
-          .enter()
-          .append("text")
-          .attr("x", 15)
-          .attr("y", (d, i) => i * 20 + 9)
-          .style("fill", (d) => color(d))
-          .text((d) => d)
-          .attr("text-anchor", "left")
-          .style("alignment-baseline", "middle")
-          .style("font-size", "12px")
-          .style("font-weight", "bold");
-      }
-
-      // =================================================================
-      // VISUALIZAÇÃO 2: GRÁFICO DE BARRAS HORIZONTAL (RANKING TOP 10)
-      // =================================================================
-      function desenharGraficoBarras(rankingData) {
-        const top10 = rankingData.slice(0, 10);
-
-        const svg = d3
-          .select("#vis2_barras")
-          .append("svg")
-          .attr("width", width + margin.left + margin.right)
-          .attr("height", height + margin.top + margin.bottom)
-          .append("g")
-          .attr("transform", `translate(${margin.left + 50},${margin.top})`);
-
-        const x = d3
-          .scaleLinear()
-          .domain([0, top10[0].total])
-          .range([0, width - 50]);
-
-        const y = d3
-          .scaleBand()
-          .domain(top10.map((d) => d.country))
-          .range([0, height])
-          .padding(0.2);
-
-        svg
-          .append("g")
-          .attr("transform", `translate(0,${height})`)
-          .call(d3.axisBottom(x).tickFormat(d3.format("~s")).ticks(5));
-        svg.append("g").call(d3.axisLeft(y));
-
-        svg
-          .selectAll(".bar")
-          .data(top10)
-          .join("rect")
-          .attr("class", "bar")
-          .attr("y", (d) => y(d.country))
-          .attr("height", y.bandwidth())
-          .attr("fill", "#6c5ce7")
-          .attr("width", 0)
-          .transition()
-          .duration(1000)
-          .attr("width", (d) => x(d.total));
-
-        svg
-          .selectAll(".label")
-          .data(top10)
-          .join("text")
-          .attr("y", (d) => y(d.country) + y.bandwidth() / 2 + 4)
-          .attr("x", (d) => x(d.total) + 5)
-          .text((d) => formatNumber(d.total))
-          .style("font-size", "10px")
-          .attr("fill", "#333");
-      }
-
-      // =================================================================
-      // VISUALIZAÇÃO 3: MAPA MUNDI COROPLÉTICO
-      // =================================================================
-      function desenharMapa(worldData, dataMap) {
-        const projection = d3
-          .geoMercator()
-          .scale(100)
-          .translate([width / 2, height / 1.5]);
-
-        const path = d3.geoPath().projection(projection);
-
-        const svg = d3
-          .select("#vis3_mapa")
-          .append("svg")
-          .attr("width", width + margin.left + margin.right)
-          .attr("height", 450);
-
-        // Converte TopoJSON para GeoJSON (que o D3 entende)
-        const countries = topojson.feature(
-          worldData,
-          worldData.objects.countries
-        ).features;
-
-        const maxTotal = d3.max(Array.from(dataMap.values()));
-        const colorScale = d3
-          .scaleSequentialLog(d3.interpolateReds)
-          .domain([1, maxTotal]);
-
-        const tooltip = d3.select("#tooltip");
-
-        svg
-          .selectAll(".country")
-          .data(countries)
-          .join("path")
-          .attr("class", "country")
-          .attr("d", path)
-          .attr("fill", (d) => {
-            const total = dataMap.get(d.properties.name);
-            return total ? colorScale(total) : "#ccc";
-          })
-          .on("mouseover", function (event, d) {
-            const total =
-              dataMap.get(d.properties.name) || "Sem dados/Nome diferente";
-            tooltip
-              .style("opacity", 1)
-              .html(
-                `<strong>${d.properties.name}</strong><br>Total: ${formatNumber(
-                  total
-                )}`
-              )
-              .style("left", event.pageX + 10 + "px")
-              .style("top", event.pageY - 28 + "px");
-          })
-          .on("mouseout", () => tooltip.style("opacity", 0));
-      }
-    </script>
+    <script type="module" src="src\main.js"></script>
   </body>
-</html>
+
+  </html>
